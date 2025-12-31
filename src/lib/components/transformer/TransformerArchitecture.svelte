@@ -3,8 +3,9 @@
   import * as d3 from 'd3';
   
   let svgContainer: SVGSVGElement;
+  let containerElement: HTMLDivElement;
   let selectedBlock = $state<string | null>(null);
-  let animating = $state(false);
+  let tooltipPosition = $state<{ x: number; y: number } | null>(null);
   
   const blocks = [
     { id: 'input', name: 'Input Embedding', x: 100, y: 450, w: 120, h: 40, color: '#10b981' },
@@ -148,7 +149,6 @@
         const isCross = conn.type === 'cross';
         
         if (isCross) {
-          // Cross-attention curved line
           const startX = fromBlock.x + fromBlock.w;
           const startY = fromBlock.y + fromBlock.h / 2;
           const endX = toBlock.x;
@@ -162,7 +162,6 @@
             .attr('stroke-dasharray', '5,3')
             .attr('marker-end', 'url(#arrow)');
         } else {
-          // Regular vertical connection
           const startX = fromBlock.x + fromBlock.w / 2;
           const startY = fromBlock.y;
           const endX = toBlock.x + toBlock.w / 2;
@@ -198,12 +197,36 @@
       
       const g = svg.append('g')
         .attr('cursor', 'pointer')
-        .on('mouseenter', () => {
+        .on('mouseenter', function(event) {
           selectedBlock = block.id;
+          
+          // Calculate tooltip position based on SVG coordinates
+          const svgRect = svgContainer.getBoundingClientRect();
+          const containerRect = containerElement.getBoundingClientRect();
+          
+          // Convert SVG coordinates to screen coordinates
+          const svgWidth = svgRect.width;
+          const svgHeight = svgRect.height;
+          const viewBoxWidth = 700;
+          const viewBoxHeight = 550;
+          
+          const scaleX = svgWidth / viewBoxWidth;
+          const scaleY = svgHeight / viewBoxHeight;
+          
+          // Position tooltip to the right of the block
+          const blockCenterX = block.x + block.w + 15;
+          const blockCenterY = block.y + block.h / 2;
+          
+          tooltipPosition = {
+            x: (blockCenterX * scaleX) + (svgRect.left - containerRect.left),
+            y: (blockCenterY * scaleY) + (svgRect.top - containerRect.top)
+          };
+          
           drawArchitecture();
         })
         .on('mouseleave', () => {
           selectedBlock = null;
+          tooltipPosition = null;
           drawArchitecture();
         });
       
@@ -250,18 +273,20 @@
   }
 </script>
 
-<div class="architecture-viz">
+<div class="architecture-viz" bind:this={containerElement}>
   <div class="viz-container">
     <svg bind:this={svgContainer}></svg>
-  </div>
-  
-  <div class="info-panel glass-card">
-    {#if selectedBlock}
-      <h4>{blocks.find(b => b.id === selectedBlock)?.name}</h4>
-      <p>{blockDescriptions[selectedBlock]}</p>
-    {:else}
-      <h4>Transformer Architecture</h4>
-      <p>Hover over components to learn about each block. The architecture consists of an Encoder (left) and Decoder (right), each with N stacked layers.</p>
+    
+    {#if selectedBlock && tooltipPosition}
+      <div 
+        class="floating-tooltip glass-card"
+        style="left: {tooltipPosition.x}px; top: {tooltipPosition.y}px;"
+      >
+        <h4 style="color: {blocks.find(b => b.id === selectedBlock)?.color}">
+          {blocks.find(b => b.id === selectedBlock)?.name}
+        </h4>
+        <p>{blockDescriptions[selectedBlock]}</p>
+      </div>
     {/if}
   </div>
   
@@ -297,6 +322,7 @@
   }
   
   .viz-container {
+    position: relative;
     background: var(--glass-bg);
     border-radius: var(--radius-lg);
     border: 1px solid var(--glass-border);
@@ -311,20 +337,31 @@
     height: auto;
   }
   
-  .info-panel {
-    padding: var(--space-lg);
-    min-height: 80px;
-    transition: all var(--transition-normal);
+  .floating-tooltip {
+    position: absolute;
+    padding: var(--space-md);
+    max-width: 250px;
+    pointer-events: none;
+    z-index: 10;
+    transform: translateY(-50%);
+    animation: fadeIn 0.15s ease-out;
   }
   
-  .info-panel h4 {
-    color: var(--color-accent-primary);
-    margin-bottom: var(--space-sm);
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-50%) translateX(-10px); }
+    to { opacity: 1; transform: translateY(-50%) translateX(0); }
   }
   
-  .info-panel p {
+  .floating-tooltip h4 {
+    margin-bottom: var(--space-xs);
+    font-size: 0.9rem;
+  }
+  
+  .floating-tooltip p {
     color: var(--color-text-secondary);
-    font-size: 0.95rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    margin: 0;
   }
   
   .legend {

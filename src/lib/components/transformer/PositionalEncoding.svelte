@@ -35,10 +35,13 @@
   }
   
   function drawHeatmap(svg: d3.Selection<SVGSVGElement, unknown, null, undefined>) {
-    const cellWidth = Math.min(15, 600 / dModel);
-    const cellHeight = Math.min(20, 400 / maxLen);
-    const width = dModel * cellWidth + 100;
-    const height = maxLen * cellHeight + 80;
+    const cellWidth = Math.min(12, 500 / dModel);
+    const cellHeight = Math.min(18, 350 / maxLen);
+    const legendWidth = 120;
+    const matrixHeight = maxLen * cellHeight;
+    const width = dModel * cellWidth + 100 + legendWidth;
+    // Ensure minimum height for the legend (needs ~200px for legend + selected info)
+    const height = Math.max(matrixHeight + 100, 280);
     
     svg.attr('viewBox', `0 0 ${width} ${height}`);
     
@@ -129,8 +132,7 @@
     }
     
     // Color legend
-    const legendWidth = 150;
-    const legendX = matrixX + dModel * cellWidth + 20;
+    const legendBarX = matrixX + dModel * cellWidth + 30;
     const legendY = matrixY + 20;
     
     const legendGradient = svg.append('defs')
@@ -146,7 +148,7 @@
     legendGradient.append('stop').attr('offset', '100%').attr('stop-color', colorScale(1));
     
     svg.append('rect')
-      .attr('x', legendX)
+      .attr('x', legendBarX)
       .attr('y', legendY)
       .attr('width', 15)
       .attr('height', 100)
@@ -154,21 +156,21 @@
       .attr('fill', 'url(#pe-gradient)');
     
     svg.append('text')
-      .attr('x', legendX + 20)
+      .attr('x', legendBarX + 22)
       .attr('y', legendY + 5)
       .attr('fill', 'var(--color-text-secondary)')
       .attr('font-size', '10px')
       .text('+1');
     
     svg.append('text')
-      .attr('x', legendX + 20)
+      .attr('x', legendBarX + 22)
       .attr('y', legendY + 55)
       .attr('fill', 'var(--color-text-secondary)')
       .attr('font-size', '10px')
       .text('0');
       
     svg.append('text')
-      .attr('x', legendX + 20)
+      .attr('x', legendBarX + 22)
       .attr('y', legendY + 103)
       .attr('fill', 'var(--color-text-secondary)')
       .attr('font-size', '10px')
@@ -180,14 +182,14 @@
       const funcType = selectedDim % 2 === 0 ? 'sin' : 'cos';
       
       svg.append('text')
-        .attr('x', legendX)
+        .attr('x', legendBarX)
         .attr('y', legendY + 140)
         .attr('fill', 'var(--color-text-primary)')
         .attr('font-size', '11px')
         .text(`PE[${selectedPos}, ${selectedDim}]`);
       
       svg.append('text')
-        .attr('x', legendX)
+        .attr('x', legendBarX)
         .attr('y', legendY + 155)
         .attr('fill', 'var(--color-accent-primary)')
         .attr('font-size', '11px')
@@ -195,7 +197,7 @@
         .text(`= ${value.toFixed(4)}`);
       
       svg.append('text')
-        .attr('x', legendX)
+        .attr('x', legendBarX)
         .attr('y', legendY + 170)
         .attr('fill', 'var(--color-text-muted)')
         .attr('font-size', '10px')
